@@ -2,22 +2,24 @@ import type { Express, Request, Response } from "express";
 import type database from "../Database";
 import CoursesDao from "./dao";
 import EnrollmentsDao from "../Enrollments/dao";
+import UsersDao from "../Users/dao";
 
 export default function CourseRoutes(app: Express, db: typeof database) {
   const dao = CoursesDao(db);
   const enrollmentsDao = EnrollmentsDao(db);
+  const usersDao = UsersDao(db);
 
   const findAllCourses = (req: Request, res: Response) => {
     res.json(dao.findAllCourses());
   };
-  const findCoursesForEnrolledUser = (
+  const findCoursesForEnrolledUser = async (
     req: Request<{ userId: string }>,
     res: Response,
   ) => {
     let { userId } = req.params;
     if (userId === "current") {
       const currentUser = req.session.currentUser;
-      if (!currentUser || !db.users.some((u) => u._id === currentUser._id)) {
+      if (!currentUser || !(await usersDao.findUserById(currentUser._id))) {
         res.sendStatus(401);
         return;
       }
@@ -25,9 +27,9 @@ export default function CourseRoutes(app: Express, db: typeof database) {
     }
     res.json(dao.findCoursesForEnrolledUser(userId));
   };
-  const createCourse = (req: Request, res: Response) => {
+  const createCourse = async (req: Request, res: Response) => {
     const currentUser = req.session.currentUser;
-    if (!currentUser || !db.users.some((u) => u._id === currentUser._id)) {
+    if (!currentUser || !(await usersDao.findUserById(currentUser._id))) {
       res.sendStatus(401);
       return;
     }

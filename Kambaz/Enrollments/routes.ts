@@ -6,11 +6,11 @@ import UsersDao from "../Users/dao";
 export default function EnrollmentRoutes(app: Express, db: typeof database) {
   const dao = EnrollmentsDao(db);
   const users = UsersDao(db);
-  const changeEnrollment = (
+  const changeEnrollment = async (
     req: Request<{ userId?: string; courseId: string }>,
     res: Response,
   ) => {
-    const actor = users.findUserById(req.session.currentUser?._id ?? "");
+    const actor = await users.findUserById(req.session.currentUser?._id ?? "");
     if (!actor) {
       res.sendStatus(401);
       return;
@@ -25,7 +25,7 @@ export default function EnrollmentRoutes(app: Express, db: typeof database) {
       return;
     }
     if (
-      !users.findUserById(userId) ||
+      !(await users.findUserById(userId)) ||
       !db.courses.some((c) => c._id === courseId)
     ) {
       res.sendStatus(404);

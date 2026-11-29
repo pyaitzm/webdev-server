@@ -1,3 +1,4 @@
+import model from "./model";
 import { v4 as uuidv4 } from "uuid";
 import type database from "../Database";
 
@@ -5,58 +6,59 @@ type Database = typeof database;
 type User = Database["users"][number];
 
 export default function UsersDao(db: Database) {
+  const findAllUsers = () => model.find();
+
+  const findUserById = (userId: string) => model.findById(userId);
+
+  const findUserByUsername = (username: string) => model.findOne({ username });
+
   const findUserByCredentials = (username: string, password: string) =>
-    db.users.find(
-      (user) => user.username === username && user.password === password,
+    model.findOne({ username, password });
+
+  const updateUser = (userId: string, user: Partial<User>) => {
+    const updates = { ...user };
+    delete updates._id;
+
+    return model.updateOne(
+      { _id: userId },
+      { $set: updates },
+      { runValidators: true },
     );
-
-  const findUserByUsername = (username: string) =>
-    db.users.find((user) => user.username === username);
-
-  const createUser = (user: Partial<User>) => {
-    const newUser: User = {
-      username: "",
-      password: "",
-      firstName: "",
-      lastName: "",
-      email: "",
-      role: "STUDENT",
-      loginId: "",
-      section: "",
-      lastActivity: "",
-      totalActivity: "",
-      ...user,
-      _id: uuidv4(),
-    };
-    db.users = [...db.users, newUser];
-    return newUser;
   };
 
-  const findUserById = (userId: string) =>
-    db.users.find((user) => user._id === userId);
+  const deleteUser = async (userId: string) => {
+    const result = await model.deleteOne({ _id: userId });
 
-  const updateUser = (userId: string, user: Partial<User>) =>
-    (db.users = db.users.map((u) =>
-      u._id === userId ? { ...u, ...user, _id: u._id } : u,
-    ));
+    if (result.deletedCount > 0) {
+      db.enrollments = db.enrollments.filter((e) => e.user !== userId);
+    }
 
-  const findUsersForCourse = (courseId: string) =>
-    db.users.filter((user) =>
-      db.enrollments.some((e) => e.course === courseId && e.user === user._id),
-    );
+    return result;
+  };
 
-  const deleteUser = (userId: string) => {
-    db.users = db.users.filter((u) => u._id !== userId);
-    db.enrollments = db.enrollments.filter((e) => e.user !== userId);
+  const createUser = async (user: Partial<User>) => {
+    const newUser = { ...user, _id: uuidv4() };
+    const created = await model.create(newUser);
+
+    return model.findById(created._id);
+  };
+
+  const findUsersForCourse = (courseId: string) => {
+    const userIds = db.enrollments
+      .filter((e) => e.course === courseId)
+      .map((e) => e.user);
+
+    return model.find({ _id: { $in: userIds } });
   };
 
   return {
-    findUsersForCourse,
-    deleteUser,
-    findUserByCredentials,
-    findUserByUsername,
     createUser,
+    findAllUsers,
     findUserById,
+    findUserByUsername,
+    findUserByCredentials,
     updateUser,
+    deleteUser,
+    findUsersForCourse,
   };
 }
