@@ -2,10 +2,9 @@ import { v4 as uuidv4 } from "uuid";
 import type database from "../Database";
 import model from "./model";
 
-type Database = typeof database;
-type Course = Database["courses"][number];
+type Course = (typeof database)["courses"][number];
 
-export default function CoursesDao(db: Database) {
+export default function CoursesDao() {
   function findAllCourses() {
     return model.find();
   }
@@ -14,26 +13,14 @@ export default function CoursesDao(db: Database) {
     return model.findById(courseId);
   }
 
-  async function findCoursesForEnrolledUser(userId: string) {
-    const courses = await model.find();
-
-    return courses.filter((course) =>
-      db.enrollments.some((e) => e.user === userId && e.course === course._id),
-    );
-  }
-
   function createCourse(course: Course) {
     const newCourse = { ...course, _id: uuidv4() };
 
     return model.create(newCourse);
   }
 
-  async function deleteCourse(courseId: string) {
-    const status = await model.deleteOne({ _id: courseId });
-
-    db.enrollments = db.enrollments.filter((e) => e.course !== courseId);
-
-    return status;
+  function deleteCourse(courseId: string) {
+    return model.deleteOne({ _id: courseId });
   }
 
   function updateCourse(courseId: string, courseUpdates: Partial<Course>) {
@@ -46,7 +33,6 @@ export default function CoursesDao(db: Database) {
   return {
     findAllCourses,
     findCourseById,
-    findCoursesForEnrolledUser,
     createCourse,
     deleteCourse,
     updateCourse,

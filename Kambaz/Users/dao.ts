@@ -1,6 +1,7 @@
 import model from "./model";
 import { v4 as uuidv4 } from "uuid";
 import type database from "../Database";
+import EnrollmentsDao from "../Enrollments/dao";
 
 type Database = typeof database;
 type User = Database["users"][number];
@@ -13,7 +14,8 @@ const isRole = (role: string): role is Role =>
   role === "ADMIN" ||
   role === "USER";
 
-export default function UsersDao(db: Database) {
+export default function UsersDao() {
+  const enrollmentsDao = EnrollmentsDao();
   const findAllUsers = () => model.find();
 
   const findUsersByRole = async (role: string) => {
@@ -48,13 +50,9 @@ export default function UsersDao(db: Database) {
   };
 
   const deleteUser = async (userId: string) => {
-    const result = await model.deleteOne({ _id: userId });
+    await enrollmentsDao.unenrollUserFromAllCourses(userId);
 
-    if (result.deletedCount > 0) {
-      db.enrollments = db.enrollments.filter((e) => e.user !== userId);
-    }
-
-    return result;
+    return model.deleteOne({ _id: userId });
   };
 
   const createUser = async (user: Partial<User>) => {
@@ -78,14 +76,6 @@ export default function UsersDao(db: Database) {
     return model.findById(newUser._id);
   };
 
-  const findUsersForCourse = (courseId: string) => {
-    const userIds = db.enrollments
-      .filter((e) => e.course === courseId)
-      .map((e) => e.user);
-
-    return model.find({ _id: { $in: userIds } });
-  };
-
   return {
     createUser,
     findAllUsers,
@@ -94,7 +84,6 @@ export default function UsersDao(db: Database) {
     findUserByCredentials,
     updateUser,
     deleteUser,
-    findUsersForCourse,
     findUsersByRole,
     findUsersByPartialName,
   };

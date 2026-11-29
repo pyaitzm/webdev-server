@@ -1,5 +1,4 @@
 import type { Express, Request, Response } from "express";
-import type database from "../Database";
 import UsersDao from "./dao";
 import EnrollmentsDao from "../Enrollments/dao";
 import CoursesDao from "../Courses/dao";
@@ -10,10 +9,10 @@ declare module "express-session" {
   }
 }
 
-export default function UserRoutes(app: Express, db: typeof database) {
-  const dao = UsersDao(db);
-  const enrollments = EnrollmentsDao(db);
-  const courses = CoursesDao(db);
+export default function UserRoutes(app: Express) {
+  const dao = UsersDao();
+  const enrollments = EnrollmentsDao();
+  const courses = CoursesDao();
 
   const actorFor = (req: Request) =>
     dao.findUserById(req.session.currentUser?._id ?? "");
@@ -151,7 +150,9 @@ export default function UserRoutes(app: Express, db: typeof database) {
       return;
     }
 
-    res.json(await dao.findUsersForCourse(req.params.courseId));
+    const users = await enrollments.findUsersForCourse(req.params.courseId);
+
+    res.json(users);
   };
 
   const createUserForCourse = async (
@@ -204,7 +205,7 @@ export default function UserRoutes(app: Express, db: typeof database) {
       return;
     }
 
-    enrollments.enrollUserInCourse(created._id, courseId);
+    await enrollments.enrollUserInCourse(created._id, courseId);
     res.json(created);
   };
 

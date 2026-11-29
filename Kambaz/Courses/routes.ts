@@ -1,13 +1,12 @@
 import type { Express, Request, Response } from "express";
-import type database from "../Database";
 import CoursesDao from "./dao";
 import EnrollmentsDao from "../Enrollments/dao";
 import UsersDao from "../Users/dao";
 
-export default function CourseRoutes(app: Express, db: typeof database) {
-  const dao = CoursesDao(db);
-  const enrollmentsDao = EnrollmentsDao(db);
-  const usersDao = UsersDao(db);
+export default function CourseRoutes(app: Express) {
+  const dao = CoursesDao();
+  const enrollmentsDao = EnrollmentsDao();
+  const usersDao = UsersDao();
 
   const findAllCourses = async (req: Request, res: Response) => {
     res.json(await dao.findAllCourses());
@@ -44,7 +43,9 @@ export default function CourseRoutes(app: Express, db: typeof database) {
       userId = currentUser._id;
     }
 
-    res.json(await dao.findCoursesForEnrolledUser(userId));
+    const courses = await enrollmentsDao.findCoursesForUser(userId);
+
+    res.json(courses);
   };
 
   const createCourse = async (req: Request, res: Response) => {
@@ -57,7 +58,7 @@ export default function CourseRoutes(app: Express, db: typeof database) {
 
     const newCourse = await dao.createCourse(req.body);
 
-    enrollmentsDao.enrollUserInCourse(currentUser._id, newCourse._id!);
+    await enrollmentsDao.enrollUserInCourse(currentUser._id, newCourse._id!);
 
     res.json(newCourse);
   };
@@ -66,7 +67,11 @@ export default function CourseRoutes(app: Express, db: typeof database) {
     req: Request<{ courseId: string }>,
     res: Response,
   ) => {
-    const status = await dao.deleteCourse(req.params.courseId);
+    const { courseId } = req.params;
+
+    await enrollmentsDao.unenrollAllUsersFromCourse(courseId);
+
+    const status = await dao.deleteCourse(courseId);
 
     res.json(status);
   };
