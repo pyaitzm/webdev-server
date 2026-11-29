@@ -80,7 +80,11 @@ export default function UserRoutes(app: Express, db: typeof database) {
       return;
     }
 
-    if (actor._id !== userId && actor.role !== "FACULTY") {
+    if (
+      actor._id !== userId &&
+      actor.role !== "FACULTY" &&
+      actor.role !== "ADMIN"
+    ) {
       res.sendStatus(403);
       return;
     }
@@ -213,7 +217,10 @@ export default function UserRoutes(app: Express, db: typeof database) {
       return;
     }
 
-    if (actor.role !== "FACULTY" || actor._id === req.params.userId) {
+    if (
+      (actor.role !== "FACULTY" && actor.role !== "ADMIN") ||
+      actor._id === req.params.userId
+    ) {
       res.sendStatus(403);
       return;
     }
@@ -240,12 +247,71 @@ export default function UserRoutes(app: Express, db: typeof database) {
     });
   };
 
+  const findAllUsers = async (req: Request, res: Response) => {
+    const { role, name } = req.query;
+
+    if (typeof role === "string" && role) {
+      res.json(await dao.findUsersByRole(role));
+      return;
+    }
+
+    if (typeof name === "string" && name) {
+      res.json(await dao.findUsersByPartialName(name));
+      return;
+    }
+
+    res.json(await dao.findAllUsers());
+  };
+
+  const findUserById = async (
+    req: Request<{ userId: string }>,
+    res: Response,
+  ) => {
+    const user = await dao.findUserById(req.params.userId);
+
+    if (!user) {
+      res.sendStatus(404);
+      return;
+    }
+
+    res.json(user);
+  };
+
+  const createUser = async (req: Request, res: Response) => {
+    const actor = await actorFor(req);
+
+    if (!actor) {
+      res.sendStatus(401);
+      return;
+    }
+
+    if (actor.role !== "ADMIN") {
+      res.sendStatus(403);
+      return;
+    }
+
+    const user = await dao.findUserByUsername(req.body.username);
+
+    if (user) {
+      res.status(400).json({
+        message: "Username already in use",
+      });
+      return;
+    }
+
+    const created = await dao.createUser(req.body);
+    res.json(created);
+  };
+
   app.get("/api/courses/:courseId/users", findUsersForCourse);
   app.post("/api/courses/:courseId/users", createUserForCourse);
-  app.delete("/api/users/:userId", deleteUser);
   app.post("/api/users/signin", signin);
   app.post("/api/users/signup", signup);
-  app.put("/api/users/:userId", updateUser);
   app.get("/api/users/profile", profile);
   app.post("/api/users/signout", signout);
+  app.get("/api/users", findAllUsers);
+  app.post("/api/users", createUser);
+  app.get("/api/users/:userId", findUserById);
+  app.put("/api/users/:userId", updateUser);
+  app.delete("/api/users/:userId", deleteUser);
 }

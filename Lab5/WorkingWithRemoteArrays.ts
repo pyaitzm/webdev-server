@@ -24,6 +24,7 @@ export default function WorkingWithRemoteArrays(app) {
     const newTodo = {
       id: new Date().getTime(),
       title: "New Task",
+      description: "",
       completed: false,
     };
     todos.push(newTodo);

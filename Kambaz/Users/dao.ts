@@ -4,9 +4,30 @@ import type database from "../Database";
 
 type Database = typeof database;
 type User = Database["users"][number];
+type Role = "STUDENT" | "TA" | "FACULTY" | "ADMIN" | "USER";
+
+const isRole = (role: string): role is Role =>
+  role === "STUDENT" ||
+  role === "TA" ||
+  role === "FACULTY" ||
+  role === "ADMIN" ||
+  role === "USER";
 
 export default function UsersDao(db: Database) {
   const findAllUsers = () => model.find();
+
+  const findUsersByRole = async (role: string) => {
+    if (!isRole(role)) return [];
+    return model.find({ role });
+  };
+
+  const findUsersByPartialName = (partialName: string) => {
+    const regex = new RegExp(partialName, "i");
+
+    return model.find({
+      $or: [{ firstName: { $regex: regex } }, { lastName: { $regex: regex } }],
+    });
+  };
 
   const findUserById = (userId: string) => model.findById(userId);
 
@@ -37,10 +58,24 @@ export default function UsersDao(db: Database) {
   };
 
   const createUser = async (user: Partial<User>) => {
-    const newUser = { ...user, _id: uuidv4() };
-    const created = await model.create(newUser);
+    const { role, ...fields } = user;
 
-    return model.findById(created._id);
+    if (role !== undefined && !isRole(role)) {
+      throw new Error("Invalid user role");
+    }
+
+    const newUser: Partial<Omit<User, "role">> & {
+      _id: string;
+      role?: Role;
+    } = {
+      ...fields,
+      role: role === undefined ? undefined : (role as Role),
+      _id: uuidv4(),
+    };
+
+    await model.create(newUser);
+
+    return model.findById(newUser._id);
   };
 
   const findUsersForCourse = (courseId: string) => {
@@ -60,5 +95,7 @@ export default function UsersDao(db: Database) {
     updateUser,
     deleteUser,
     findUsersForCourse,
+    findUsersByRole,
+    findUsersByPartialName,
   };
 }
