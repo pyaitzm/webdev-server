@@ -2,10 +2,12 @@ import type { Express, Request, Response } from "express";
 import type database from "../Database";
 import EnrollmentsDao from "./dao";
 import UsersDao from "../Users/dao";
+import CoursesDao from "../Courses/dao";
 
 export default function EnrollmentRoutes(app: Express, db: typeof database) {
   const dao = EnrollmentsDao(db);
   const users = UsersDao(db);
+  const courses = CoursesDao(db);
   const changeEnrollment = async (
     req: Request<{ userId?: string; courseId: string }>,
     res: Response,
@@ -26,7 +28,7 @@ export default function EnrollmentRoutes(app: Express, db: typeof database) {
     }
     if (
       !(await users.findUserById(userId)) ||
-      !db.courses.some((c) => c._id === courseId)
+      !(await courses.findCourseById(courseId))
     ) {
       res.sendStatus(404);
       return;

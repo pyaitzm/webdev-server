@@ -2,6 +2,7 @@ import type { Express, Request, Response } from "express";
 import type database from "../Database";
 import UsersDao from "./dao";
 import EnrollmentsDao from "../Enrollments/dao";
+import CoursesDao from "../Courses/dao";
 
 declare module "express-session" {
   interface SessionData {
@@ -12,6 +13,7 @@ declare module "express-session" {
 export default function UserRoutes(app: Express, db: typeof database) {
   const dao = UsersDao(db);
   const enrollments = EnrollmentsDao(db);
+  const courses = CoursesDao(db);
 
   const actorFor = (req: Request) =>
     dao.findUserById(req.session.currentUser?._id ?? "");
@@ -170,7 +172,7 @@ export default function UserRoutes(app: Express, db: typeof database) {
 
     const { courseId } = req.params;
 
-    if (!db.courses.some((c) => c._id === courseId)) {
+    if (!(await courses.findCourseById(courseId))) {
       res.sendStatus(404);
       return;
     }
