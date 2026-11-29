@@ -1,12 +1,12 @@
 import { v4 as uuidv4 } from "uuid";
 import type database from "../Database";
+import model from "./model";
 
-type Database = typeof database;
-type CourseModule = Database["modules"][number];
+type CourseModule = (typeof database)["modules"][number];
 
-export default function ModulesDao(db: Database) {
+export default function ModulesDao() {
   function findModulesForCourse(courseId: string) {
-    return db.modules.filter((module) => module.course === courseId);
+    return model.find({ course: courseId });
   }
 
   function createModule(
@@ -18,26 +18,34 @@ export default function ModulesDao(db: Database) {
       ...module,
       _id: uuidv4(),
     };
-    db.modules = [...db.modules, newModule];
-    return newModule;
+
+    return model.create(newModule);
   }
 
   function deleteModule(moduleId: string) {
-    db.modules = db.modules.filter((module) => module._id !== moduleId);
+    return model.deleteOne({ _id: moduleId });
   }
 
   function updateModule(
     moduleId: string,
     moduleUpdates: Partial<CourseModule>,
   ) {
-    const module = db.modules.find((module) => module._id === moduleId);
-    if (!module) return;
-    Object.assign(module, moduleUpdates, {
-      _id: moduleId,
-      course: module.course,
-    });
-    return module;
+    const updates = { ...moduleUpdates };
+    delete updates._id;
+    delete updates.course;
+
+    return model.updateOne({ _id: moduleId }, { $set: updates });
   }
 
-  return { findModulesForCourse, createModule, deleteModule, updateModule };
+  function findModuleById(moduleId: string) {
+    return model.findById(moduleId);
+  }
+
+  return {
+    findModulesForCourse,
+    createModule,
+    deleteModule,
+    updateModule,
+    findModuleById,
+  };
 }

@@ -1,36 +1,55 @@
 import type { Express, Request, Response } from "express";
-import type database from "../Database";
 import ModulesDao from "./dao";
 
-export default function ModuleRoutes(app: Express, db: typeof database) {
-  const dao = ModulesDao(db);
+export default function ModuleRoutes(app: Express) {
+  const dao = ModulesDao();
 
-  const findModulesForCourse = (
+  const findModulesForCourse = async (
     req: Request<{ courseId: string }>,
     res: Response,
   ) => {
-    res.json(dao.findModulesForCourse(req.params.courseId));
+    const modules = await dao.findModulesForCourse(req.params.courseId);
+
+    res.json(modules);
   };
 
-  const createModuleForCourse = (
+  const createModuleForCourse = async (
     req: Request<{ courseId: string }>,
     res: Response,
   ) => {
-    const module = { ...req.body, course: req.params.courseId };
-    res.json(dao.createModule(module));
+    const module = {
+      ...req.body,
+      course: req.params.courseId,
+    };
+
+    const created = await dao.createModule(module);
+    res.json(created);
   };
 
-  const deleteModule = (req: Request<{ moduleId: string }>, res: Response) => {
-    dao.deleteModule(req.params.moduleId);
-    res.sendStatus(200);
+  const deleteModule = async (
+    req: Request<{ moduleId: string }>,
+    res: Response,
+  ) => {
+    const status = await dao.deleteModule(req.params.moduleId);
+    res.json(status);
   };
 
-  const updateModule = (req: Request<{ moduleId: string }>, res: Response) => {
-    const saved = dao.updateModule(req.params.moduleId, req.body);
-    if (!saved) {
-      res.status(404).json({ message: "Module not found" });
+  const updateModule = async (
+    req: Request<{ moduleId: string }>,
+    res: Response,
+  ) => {
+    const { moduleId } = req.params;
+
+    const status = await dao.updateModule(moduleId, req.body);
+
+    if (status.matchedCount === 0) {
+      res.status(404).json({
+        message: "Module not found",
+      });
       return;
     }
+
+    const saved = await dao.findModuleById(moduleId);
     res.json(saved);
   };
 
