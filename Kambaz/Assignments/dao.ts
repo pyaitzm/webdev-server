@@ -1,40 +1,49 @@
 import { v4 as uuidv4 } from "uuid";
 import type database from "../Database";
+import model from "./model";
 
-type Database = typeof database;
-type Assignment = Database["assignments"][number] & { until?: string };
+type Assignment = (typeof database)["assignments"][number] & {
+  until?: string;
+};
 
-export default function AssignmentsDao(db: Database) {
-  const findAssignmentsForCourse = (courseId: string) =>
-    db.assignments.filter((assignment) => assignment.course === courseId);
+export default function AssignmentsDao() {
+  function findAssignmentsForCourse(courseId: string) {
+    return model.find({ course: courseId });
+  }
 
-  const createAssignment = (assignment: Omit<Assignment, "_id">) => {
-    const created = { ...assignment, _id: uuidv4() };
-    db.assignments = [...db.assignments, created];
-    return created;
-  };
+  function createAssignment(assignment: Omit<Assignment, "_id">) {
+    const newAssignment = {
+      ...assignment,
+      _id: uuidv4(),
+    };
 
-  const updateAssignment = (
+    return model.create(newAssignment);
+  }
+
+  function updateAssignment(
     assignmentId: string,
-    updates: Partial<Assignment>,
-  ) => {
-    const assignment = db.assignments.find((item) => item._id === assignmentId);
-    if (!assignment) return;
-    Object.assign(assignment, updates, {
-      _id: assignmentId,
-      course: assignment.course,
-    });
-    return assignment;
-  };
+    assignmentUpdates: Partial<Assignment>,
+  ) {
+    const updates = { ...assignmentUpdates };
+    delete updates._id;
+    delete updates.course;
 
-  const deleteAssignment = (assignmentId: string) => {
-    db.assignments = db.assignments.filter((item) => item._id !== assignmentId);
-  };
+    return model.updateOne({ _id: assignmentId }, { $set: updates });
+  }
+
+  function deleteAssignment(assignmentId: string) {
+    return model.deleteOne({ _id: assignmentId });
+  }
+
+  function findAssignmentById(assignmentId: string) {
+    return model.findById(assignmentId);
+  }
 
   return {
     findAssignmentsForCourse,
     createAssignment,
     updateAssignment,
     deleteAssignment,
+    findAssignmentById,
   };
 }

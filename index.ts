@@ -4,7 +4,6 @@ import cors from "cors";
 import express from "express";
 import Hello from "./Hello";
 import Lab5 from "./Lab5/index";
-import db from "./Kambaz/Database";
 import CourseRoutes from "./Kambaz/Courses/routes";
 import UserRoutes from "./Kambaz/Users/routes";
 import ModuleRoutes from "./Kambaz/Modules/routes";
@@ -47,7 +46,8 @@ UserRoutes(app);
 CourseRoutes(app);
 EnrollmentRoutes(app);
 ModuleRoutes(app);
-AssignmentRoutes(app, db);
+AssignmentRoutes(app);
+
 Lab5(app);
 Lab6(app);
 Hello(app);
