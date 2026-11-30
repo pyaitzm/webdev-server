@@ -42,7 +42,9 @@ export default function UserRoutes(app: Express) {
     }
 
     req.session.currentUser = { _id: currentUser._id };
-    res.json(currentUser);
+    // Authentication needs the password for matching, but never return it.
+    const { password: _password, ...publicUser } = currentUser.toObject();
+    res.json(publicUser);
   };
 
   const signup = async (req: Request, res: Response) => {

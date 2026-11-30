@@ -36,7 +36,7 @@ export default function UsersDao() {
   const findUserByUsername = (username: string) => model.findOne({ username });
 
   const findUserByCredentials = (username: string, password: string) =>
-    model.findOne({ username, password });
+    model.findOne({ username, password }).select("+password");
 
   const updateUser = (userId: string, user: Partial<User>) => {
     const updates = { ...user };

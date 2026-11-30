@@ -2,15 +2,12 @@ import "dotenv/config";
 import session, { type SessionOptions } from "express-session";
 import cors from "cors";
 import express from "express";
-import Hello from "./Hello";
-import Lab5 from "./Lab5/index";
 import CourseRoutes from "./Kambaz/Courses/routes";
 import UserRoutes from "./Kambaz/Users/routes";
 import ModuleRoutes from "./Kambaz/Modules/routes";
 import AssignmentRoutes from "./Kambaz/Assignments/routes";
 import EnrollmentRoutes from "./Kambaz/Enrollments/routes";
 import mongoose from "mongoose";
-import Lab6 from "./Lab6/index";
 
 const CONNECTION_STRING =
   process.env.DATABASE_CONNECTION_STRING || "mongodb://127.0.0.1:27017/kambaz";
@@ -19,10 +16,16 @@ await mongoose.connect(CONNECTION_STRING);
 
 const app = express();
 
+// Allow the normal client and the existing Playwright development/production ports.
+// CLIENT_URL may contain a comma-separated list of explicit origins.
+const clientOrigins = (process.env.CLIENT_URL || "http://localhost:3000")
+  .split(",")
+  .map((origin) => origin.trim());
+
 app.use(
   cors({
     credentials: true,
-    origin: process.env.CLIENT_URL || "http://localhost:3000",
+    origin: clientOrigins,
   }),
 );
 
@@ -48,8 +51,5 @@ EnrollmentRoutes(app);
 ModuleRoutes(app);
 AssignmentRoutes(app);
 
-Lab5(app);
-Lab6(app);
-Hello(app);
 
 app.listen(process.env.PORT || 4000);
