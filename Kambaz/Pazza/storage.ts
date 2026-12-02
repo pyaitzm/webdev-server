@@ -8,7 +8,7 @@ import type { PazzaPost } from "./types";
 
 interface CourseState { _id: string; initialized?: boolean; revision: number }
 const states = () => mongoose.connection.db.collection<CourseState>("pazzaCourseState");
-const posts = () => mongoose.connection.db.collection<PazzaPost>("pazzaPosts");
+const posts = () => mongoose.connection.db.collection<PazzaPost>("pazza_posts");
 
 // Reads and folder-in-use checks see the same persisted posts as the post writer.
 export async function loadBoard(courseId: string, session: ClientSession): Promise<Board> {

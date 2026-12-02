@@ -1,5 +1,6 @@
 import { v4 as uuidv4 } from "uuid";
 import model from "./model";
+import type { ClientSession } from "mongoose";
 
 /** Fields the server must determine before creating a post. */
 export type NewPost = {
@@ -81,9 +82,9 @@ export default function PostsDao() {
     );
   }
 
-  function deletePost(courseId: string, postId: string) {
+  function deletePost(courseId: string, postId: string, session?: ClientSession) {
     // The Stage 4 route will coordinate deletion of related records.
-    return model.findOneAndDelete({ _id: postId, courseId });
+    return model.findOneAndDelete({ _id: postId, courseId }, { session });
   }
 
   return {

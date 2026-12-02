@@ -3,6 +3,9 @@ import CoursesDao from "../../Kambaz/Courses/dao";
 import EnrollmentModel from "../../Kambaz/Enrollments/model";
 import UsersDao from "../../Kambaz/Users/dao";
 import PostsDao, { type PostUpdates } from "./dao";
+import FolderModel from "../../Kambaz/Pazza/Folders/model";
+import { removePostData } from "../../Kambaz/Pazza/cleanup";
+import { withCourse } from "../../Kambaz/Pazza/storage";
 
 const base = "/api/courses/:courseId/pazza/posts";
 type Params = { courseId: string; postId: string };
@@ -147,6 +150,18 @@ export default function PostRoutes(app: Express) {
     return true;
   }
 
+  async function validateFolders(courseId: string, draft: Draft, res: Response) {
+    const count = await FolderModel.countDocuments({
+      courseId,
+      _id: { $in: draft.folderIds },
+    });
+    if (count !== draft.folderIds.length) {
+      res.status(400).json({ message: "Select folders belonging to this course" });
+      return false;
+    }
+    return true;
+  }
+
   app.get(base, async (req: Request<Params>, res: Response) => {
     const { courseId } = req.params;
     if (!(await courseExists(courseId, res))) return;
@@ -218,6 +233,7 @@ export default function PostRoutes(app: Express) {
       return;
     }
     if (!(await validateRecipients(courseId, draft, res))) return;
+    if (!(await validateFolders(courseId, draft, res))) return;
     // Folder existence is checked with Member B's persisted folder DAO at integration.
     const post = await posts.createPost({
       ...draft,
@@ -250,6 +266,7 @@ export default function PostRoutes(app: Express) {
       return;
     }
     if (!(await validateRecipients(courseId, draft, res))) return;
+    if (!(await validateFolders(courseId, draft, res))) return;
     const updated = await posts.updatePost(courseId, postId, draft);
     if (!updated) {
       res.status(404).json({ message: "Post not found" });
@@ -275,9 +292,14 @@ export default function PostRoutes(app: Express) {
       res.status(403).json({ message: "Not permitted to delete this post" });
       return;
     }
-    // Integration pending: Member B must supply removePostData(courseId, postId).
-    // Until then, use DELETE only for posts without related records.
-    const deleted = await posts.deletePost(courseId, postId);
+    // Delete the post and its related data in one MongoDB transaction.
+    // A failed cleanup rolls back the post deletion rather than leaving orphans.
+    const deleted = await withCourse(courseId, true, async (session) => {
+      const result = await posts.deletePost(courseId, postId, session);
+      if (!result) return false;
+      await removePostData(courseId, postId, session);
+      return true;
+    });
     if (!deleted) {
       res.status(404).json({ message: "Post not found" });
       return;

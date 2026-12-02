@@ -2,7 +2,6 @@ import "dotenv/config";
 import session, { type SessionOptions } from "express-session";
 import cors from "cors";
 import express from "express";
-import PazzaRoutes from "./Kambaz/Pazza/routes";
 import CourseRoutes from "./Kambaz/Courses/routes";
 import UserRoutes from "./Kambaz/Users/routes";
 import ModuleRoutes from "./Kambaz/Modules/routes";
@@ -10,6 +9,7 @@ import AssignmentRoutes from "./Kambaz/Assignments/routes";
 import EnrollmentRoutes from "./Kambaz/Enrollments/routes";
 import mongoose from "mongoose";
 import PostRoutes from "./Pazza/Posts/routes";
+import PazzaRoutes from "./Kambaz/Pazza/routes";
 
 const CONNECTION_STRING =
   process.env.DATABASE_CONNECTION_STRING || "mongodb://127.0.0.1:27017/kambaz";
@@ -49,10 +49,10 @@ app.use(express.json());
 
 UserRoutes(app);
 CourseRoutes(app);
-PazzaRoutes(app);
 EnrollmentRoutes(app);
 ModuleRoutes(app);
 AssignmentRoutes(app);
 PostRoutes(app);
+PazzaRoutes(app);
 
 app.listen(process.env.PORT || 4000);
