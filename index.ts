@@ -2,6 +2,7 @@ import "dotenv/config";
 import session, { type SessionOptions } from "express-session";
 import cors from "cors";
 import express from "express";
+import PazzaRoutes from "./Kambaz/Pazza/routes";
 import CourseRoutes from "./Kambaz/Courses/routes";
 import UserRoutes from "./Kambaz/Users/routes";
 import ModuleRoutes from "./Kambaz/Modules/routes";
@@ -48,6 +49,7 @@ app.use(express.json());
 
 UserRoutes(app);
 CourseRoutes(app);
+PazzaRoutes(app);
 EnrollmentRoutes(app);
 ModuleRoutes(app);
 AssignmentRoutes(app);
