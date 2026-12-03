@@ -5,7 +5,14 @@ export default function TodoRoutes(app: Express) {
   const dao = TodosDao();
 
   const findAllTodos = async (req: Request, res: Response) => {
-    res.json(await dao.findAllTodos());
+    const { completed } = req.query;
+    if (completed === "true" || completed === "false") {
+      const todos = await dao.findAllTodos(completed === "true");
+      res.json(todos);
+      return;
+    }
+    const todos = await dao.findAllTodos();
+    res.json(todos);
   };
 
   const findTodoById = async (

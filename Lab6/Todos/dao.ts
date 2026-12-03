@@ -7,7 +7,12 @@ type Todo = {
 };
 
 export default function TodosDao() {
-  const findAllTodos = () => model.find();
+  const findAllTodos = (completed?: boolean) => {
+    if (completed !== undefined) {
+      return model.find({ completed });
+    }
+    return model.find();
+  };
 
   const findTodoById = (todoId: string) => model.findById(todoId);
 
