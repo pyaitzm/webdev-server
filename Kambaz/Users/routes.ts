@@ -42,9 +42,7 @@ export default function UserRoutes(app: Express) {
     }
 
     req.session.currentUser = { _id: currentUser._id };
-    // Authentication needs the password for matching, but never return it.
-    const { password: _password, ...publicUser } = currentUser.toObject();
-    res.json(publicUser);
+    res.json(currentUser);
   };
 
   const signup = async (req: Request, res: Response) => {
@@ -76,21 +74,6 @@ export default function UserRoutes(app: Express) {
     res: Response,
   ) => {
     const { userId } = req.params;
-    const actor = await actorFor(req);
-
-    if (!actor) {
-      res.sendStatus(401);
-      return;
-    }
-
-    if (
-      actor._id !== userId &&
-      actor.role !== "FACULTY" &&
-      actor.role !== "ADMIN"
-    ) {
-      res.sendStatus(403);
-      return;
-    }
 
     const existing = await dao.findUserById(userId);
 
@@ -100,9 +83,6 @@ export default function UserRoutes(app: Express) {
     }
 
     const updates = { ...req.body };
-
-    // Preserve the existing role restriction.
-    if (actor._id === userId) delete updates.role;
 
     if (
       updates.username &&
@@ -124,7 +104,7 @@ export default function UserRoutes(app: Express) {
       return;
     }
 
-    if (actor._id === userId) {
+    if (req.session.currentUser?._id === userId) {
       req.session.currentUser = { _id: updatedUser._id };
     }
 
@@ -147,11 +127,6 @@ export default function UserRoutes(app: Express) {
     req: Request<{ courseId: string }>,
     res: Response,
   ) => {
-    if (!(await actorFor(req))) {
-      res.sendStatus(401);
-      return;
-    }
-
     const users = await enrollments.findUsersForCourse(req.params.courseId);
 
     res.json(users);
@@ -215,27 +190,19 @@ export default function UserRoutes(app: Express) {
     req: Request<{ userId: string }>,
     res: Response,
   ) => {
-    const actor = await actorFor(req);
+    const { userId } = req.params;
 
-    if (!actor) {
-      res.sendStatus(401);
-      return;
-    }
-
-    if (
-      (actor.role !== "FACULTY" && actor.role !== "ADMIN") ||
-      actor._id === req.params.userId
-    ) {
-      res.sendStatus(403);
-      return;
-    }
-
-    if (!(await dao.findUserById(req.params.userId))) {
+    if (!(await dao.findUserById(userId))) {
       res.sendStatus(404);
       return;
     }
 
-    await dao.deleteUser(req.params.userId);
+    await dao.deleteUser(userId);
+
+    if (req.session.currentUser?._id === userId) {
+      delete req.session.currentUser;
+    }
+
     res.sendStatus(200);
   };
 
@@ -283,21 +250,9 @@ export default function UserRoutes(app: Express) {
   };
 
   const createUser = async (req: Request, res: Response) => {
-    const actor = await actorFor(req);
+    const existing = await dao.findUserByUsername(req.body.username);
 
-    if (!actor) {
-      res.sendStatus(401);
-      return;
-    }
-
-    if (actor.role !== "ADMIN") {
-      res.sendStatus(403);
-      return;
-    }
-
-    const user = await dao.findUserByUsername(req.body.username);
-
-    if (user) {
+    if (existing) {
       res.status(400).json({
         message: "Username already in use",
       });

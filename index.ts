@@ -10,6 +10,7 @@ import EnrollmentRoutes from "./Kambaz/Enrollments/routes";
 import mongoose from "mongoose";
 import PostRoutes from "./Pazza/Posts/routes";
 import PazzaRoutes from "./Kambaz/Pazza/routes";
+import Lab6 from "./Lab6";
 
 const CONNECTION_STRING =
   process.env.DATABASE_CONNECTION_STRING || "mongodb://127.0.0.1:27017/kambaz";
@@ -54,5 +55,6 @@ ModuleRoutes(app);
 AssignmentRoutes(app);
 PostRoutes(app);
 PazzaRoutes(app);
+Lab6(app);
 
 app.listen(process.env.PORT || 4000);
