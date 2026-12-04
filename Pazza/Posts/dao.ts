@@ -66,7 +66,7 @@ export default function PostsDao() {
     return model.findOneAndUpdate(
       { _id: postId, courseId },
       { $set: { ...changes, updatedAt: new Date().toISOString() } },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     );
   }
 
@@ -78,7 +78,7 @@ export default function PostsDao() {
         $inc: { viewCount: 1 },
         ...(userId ? { $addToSet: { readByUserIds: userId } } : {}),
       },
-      { new: true },
+      { returnDocument: "after" },
     );
   }
 

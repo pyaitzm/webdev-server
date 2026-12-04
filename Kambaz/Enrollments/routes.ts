@@ -12,19 +12,15 @@ export default function EnrollmentRoutes(app: Express) {
     req: Request<{ userId?: string; courseId: string }>,
     res: Response,
   ) => {
-    let userId = req.params.userId;
+    const actor = await users.findUserById(req.session.currentUser?._id ?? "");
+    if (!actor?._id) return void res.sendStatus(401);
     const { courseId } = req.params;
-
-    if (!userId || userId === "current") {
-      const currentUser = req.session.currentUser;
-
-      if (!currentUser || !(await users.findUserById(currentUser._id))) {
-        res.sendStatus(401);
-        return;
-      }
-
-      userId = currentUser._id;
-    }
+    const userId =
+      !req.params.userId || req.params.userId === "current"
+        ? actor._id
+        : req.params.userId;
+    if (actor._id !== userId && !["FACULTY", "ADMIN"].includes(actor.role))
+      return void res.sendStatus(403);
 
     if (
       !(await users.findUserById(userId)) ||

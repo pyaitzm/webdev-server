@@ -1,4 +1,4 @@
-import type { Express, Request, Response } from "express";
+import type { Express, Request, Response, RequestHandler } from "express";
 import CoursesDao from "./dao";
 import EnrollmentsDao from "../Enrollments/dao";
 import UsersDao from "../Users/dao";
@@ -48,14 +48,22 @@ export default function CourseRoutes(app: Express) {
     res.json(courses);
   };
 
+  const requireInstructor: RequestHandler = async (req, res, next) => {
+    const actor = await usersDao.findUserById(
+      req.session.currentUser?._id ?? "",
+    );
+    if (!actor) return void res.sendStatus(401);
+    if (!["FACULTY", "ADMIN"].includes(actor.role))
+      return void res.sendStatus(403);
+    next();
+  };
+
   const createCourse = async (req: Request, res: Response) => {
     const newCourse = await dao.createCourse(req.body);
-    const currentUser = req.session.currentUser;
-
-    if (currentUser && (await usersDao.findUserById(currentUser._id))) {
-      await enrollmentsDao.enrollUserInCourse(currentUser._id, newCourse._id!);
-    }
-
+    await enrollmentsDao.enrollUserInCourse(
+      req.session.currentUser!._id,
+      newCourse._id!,
+    );
     res.json(newCourse);
   };
 
@@ -93,18 +101,8 @@ export default function CourseRoutes(app: Express) {
   app.get("/api/courses/:courseId", findCourseById);
   app.get("/api/users/:userId/courses", findCoursesForEnrolledUser);
 
-  app.post("/api/courses", createCourse);
-  app.post("/api/users/current/courses", async (req, res) => {
-    const currentUser = req.session.currentUser;
-
-    if (!currentUser || !(await usersDao.findUserById(currentUser._id))) {
-      res.sendStatus(401);
-      return;
-    }
-
-    await createCourse(req, res);
-  });
-
-  app.delete("/api/courses/:courseId", deleteCourse);
-  app.put("/api/courses/:courseId", updateCourse);
+  app.post("/api/courses", requireInstructor, createCourse);
+  app.post("/api/users/current/courses", requireInstructor, createCourse);
+  app.delete("/api/courses/:courseId", requireInstructor, deleteCourse);
+  app.put("/api/courses/:courseId", requireInstructor, updateCourse);
 }
